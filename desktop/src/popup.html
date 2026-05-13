@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SealSkin Launcher</title>
+    <link rel="stylesheet" href="popup.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="popup-container desktop-launcher">
+        <header class="launcher-header">
+            <div class="launcher-brand">
+                <div class="launcher-brand-mark">
+                    <img src="icons/icon128.png" alt="SealSkin">
+                </div>
+                <div class="launcher-brand-copy">
+                    <div class="launcher-brand-title">SealSkin</div>
+                    <div class="launcher-brand-subtitle">Remote application launcher</div>
+                </div>
+            </div>
+
+            <div class="launcher-header-actions">
+                <div class="popup-tabs">
+                    <button id="launch-tab-btn" class="popup-tab-btn active" data-i18n="popup.tabs.launch">Launch New</button>
+                    <button id="sessions-tab-btn" class="popup-tab-btn" data-i18n="popup.tabs.sessions">Active Sessions</button>
+                    <button id="upload-storage-tab-btn" class="popup-tab-btn utility" style="display: none;" data-i18n="popup.tabs.uploadStorage">Upload to Storage</button>
+                </div>
+
+                <div class="launcher-utility-actions">
+                    <button id="manage-files-btn" class="popup-tab-btn utility" style="display: none;" data-i18n-title="popup.tabs.manageFiles" title="Open file manager">
+                        <i class="fas fa-folder-open"></i>
+                        <span data-i18n="popup.tabs.manageFiles">Manage Files</span>
+                    </button>
+                    <button id="upload-files-tab-btn" class="popup-tab-btn utility" data-i18n-title="popup.tabs.uploadFilesTitle" title="Open dedicated file upload page">
+                        <i class="fas fa-upload"></i>
+                        <span data-i18n="popup.tabs.uploadFiles">Upload Files</span>
+                    </button>
+                    <button id="options-gear-btn" class="popup-tab-btn icon-only" title="Settings">
+                        <i class="fas fa-cog"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <div class="launcher-status-bar">
+            <div class="status-pill">
+                <i class="fas fa-circle"></i>
+                <div id="status"></div>
+            </div>
+        </div>
+
+        <div class="launcher-content">
+            <div id="launch-view" class="popup-view active">
+                <div class="launch-layout">
+                    <section class="surface-panel catalog-panel">
+                        <div class="surface-header">
+                            <div class="surface-title-group">
+                                <h1>Applications</h1>
+                                <p>Select an app and launch it with your preferred settings.</p>
+                            </div>
+                            <div id="app-search-container">
+                                <i class="fas fa-search"></i>
+                                <input type="text" id="app-search" data-i18n-placeholder="popup.launchView.searchPlaceholder" placeholder="Search applications...">
+                            </div>
+                        </div>
+
+                        <main class="popup-main">
+                            <div id="app-grid-container"></div>
+                        </main>
+                    </section>
+
+                    <aside class="surface-panel launcher-sidebar">
+                        <div id="upload-progress-container" class="surface-subpanel" style="display: none;">
+                            <label id="progress-label" for="upload-progress" data-i18n="popup.launchView.uploadingFile">Uploading file...</label>
+                            <progress id="upload-progress" value="0" max="100"></progress>
+                        </div>
+
+                        <div class="surface-subpanel options-panel">
+                            <div class="surface-subpanel-header">
+                                <h2>Launch Settings</h2>
+                            </div>
+
+                            <div class="popup-options-area">
+                                <div id="gpu-form-group" class="form-group hidden">
+                                    <label for="gpuSelect" data-i18n="common.gpu">GPU</label>
+                                    <select id="gpuSelect"></select>
+                                </div>
+                                <div id="homedir-form-group" class="form-group hidden">
+                                    <label for="homeDirectory" data-i18n="common.storage">Storage</label>
+                                    <select id="homeDirectory"></select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="language" data-i18n="common.language">Language</label>
+                                    <select id="language"></select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <footer class="popup-footer">
+                            <div id="save-options-container" class="surface-subpanel">
+                                <div class="popup-checkbox-item">
+                                    <input type="checkbox" id="saveOptions">
+                                    <label for="saveOptions" id="saveOptionsLabel" data-i18n="popup.launchView.saveOptions">Save these launch options</label>
+                                </div>
+                                <div id="open-file-container" class="popup-checkbox-item" style="display: none;">
+                                    <input type="checkbox" id="openFileOnLaunch" checked>
+                                    <label for="openFileOnLaunch" data-i18n="popup.launchView.openFile">Open file on launch</label>
+                                </div>
+                            </div>
+
+                            <div class="surface-subpanel checkbox-panel">
+                                <div class="popup-checkbox-item">
+                                    <input type="checkbox" id="collaborationMode">
+                                    <label for="collaborationMode" data-i18n="popup.launchView.collaborationMode"></label>
+                                </div>
+                                <div class="popup-checkbox-item">
+                                    <input type="checkbox" id="waylandMode" checked>
+                                    <label for="waylandMode" data-i18n="popup.launchView.waylandMode"></label>
+                                </div>
+                            </div>
+
+                            <div class="button-group-popup">
+                                <button id="launch-btn" class="primary" disabled>
+                                    <span id="launch-btn-text" data-i18n="popup.launchView.launchButton">Launch</span>
+                                    <div id="spinner"></div>
+                                </button>
+                            </div>
+                        </footer>
+                    </aside>
+                </div>
+            </div>
+
+            <div id="sessions-view" class="popup-view">
+                <section class="surface-panel sessions-panel">
+                    <div class="surface-header">
+                        <div class="surface-title-group">
+                            <h1>Running Sessions</h1>
+                            <p>Reopen, focus, or stop active remote applications.</p>
+                        </div>
+                    </div>
+                    <main class="popup-main">
+                        <div id="sessions-list-container"></div>
+                    </main>
+                </section>
+            </div>
+
+            <div id="upload-storage-view" class="popup-view">
+                <section class="surface-panel upload-panel">
+                    <div class="surface-header">
+                        <div class="surface-title-group">
+                            <h1>Upload to Shared Storage</h1>
+                            <p>Move the current file into SealSkin storage without opening a session.</p>
+                        </div>
+                    </div>
+
+                    <main class="popup-main upload-storage-main">
+                        <p id="upload-storage-description"></p>
+
+                        <div id="upload-storage-progress-container" class="surface-subpanel" style="display: none;">
+                            <label id="upload-storage-progress-label" data-i18n="popup.launchView.uploadingFile">Uploading file...</label>
+                            <progress id="upload-storage-progress" value="0" max="100"></progress>
+                        </div>
+
+                        <div id="upload-storage-success-container" class="upload-success" style="display: none;">
+                            <i class="fas fa-check-circle"></i>
+                            <p data-i18n="popup.uploadStorageView.uploadComplete">Upload Complete!</p>
+                        </div>
+                    </main>
+
+                    <footer class="popup-footer" id="upload-storage-footer">
+                        <div class="button-group-popup">
+                            <button id="upload-storage-btn" class="primary" disabled>
+                                <span id="upload-storage-btn-text" data-i18n="popup.uploadStorageView.uploadButton">Upload File</span>
+                                <div id="upload-storage-spinner" class="spinner" style="display: none;"></div>
+                            </button>
+                        </div>
+                    </footer>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <script src="mobile-polyfill.js"></script>
+    <script src="crypto-utils.js"></script>
+    <script src="languages.js"></script>
+    <script src="translations.js"></script>
+    <script src="popup.js"></script>
+</body>
+</html>

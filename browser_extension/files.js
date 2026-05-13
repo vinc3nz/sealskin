@@ -477,8 +477,9 @@ async function downloadFile(home, path) {
   const filename = path.split('/').pop();
   const isFirefox = navigator.userAgent.includes("Firefox");
   const isMobile = window.parent && typeof window.parent.handleMobileDownload === 'function';
+  const isDesktop = window.SealSkinDesktop || (window.parent && window.parent.SealSkinDesktop);
 
-  if (isFirefox || isMobile) {
+  if (isFirefox || isMobile || isDesktop) {
     displayStatus(t('files.status.downloading', { filename: filename }) || `Downloading ${filename}...`);
 
     try {
@@ -831,6 +832,7 @@ async function handleFolderUpload(files) {
 async function init() {
   const translator = getTranslator(navigator.language);
   t = translator.t;
+  const isDesktopShell = !!(window.SealSkinDesktop || (window.parent && window.parent.SealSkinDesktop));
 
   if (window.Capacitor) {
     const safeAreaPad = document.createElement('div');
@@ -850,6 +852,24 @@ async function init() {
       backBtn.onclick = (e) => {
           e.preventDefault();
           window.history.back();
+      };
+      header.insertBefore(backBtn, header.firstChild);
+    }
+  }
+
+  if (isDesktopShell) {
+    const header = document.querySelector('.sidebar-header');
+    if (header) {
+      header.style.display = 'flex';
+      header.style.alignItems = 'center';
+
+      const backBtn = document.createElement('button');
+      backBtn.className = 'mobile-back-btn';
+      backBtn.innerHTML = '<i class="fas fa-arrow-left"></i>';
+      backBtn.title = 'Back';
+      backBtn.onclick = (e) => {
+        e.preventDefault();
+        window.location.href = 'popup.html';
       };
       header.insertBefore(backBtn, header.firstChild);
     }

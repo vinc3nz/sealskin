@@ -1,0 +1,22 @@
+{
+  "name": "sealskin-desktop",
+  "version": "0.1.0",
+  "description": "SealSkin desktop launcher for Windows",
+  "private": true,
+  "main": "app/main.js",
+  "scripts": {
+    "prepare": "node ./scripts/prepare-assets.mjs",
+    "start": "npm run prepare && electron .",
+    "package": "npm run prepare && electron-forge package",
+    "make": "npm run prepare && electron-forge make"
+  },
+  "devDependencies": {
+    "@electron-forge/cli": "^7.0.0",
+    "@electron-forge/maker-squirrel": "^7.0.0",
+    "@electron-forge/maker-zip": "^7.0.0",
+    "electron": "^42.0.1"
+  },
+  "dependencies": {
+    "png-to-ico": "^3.0.1"
+  }
+}

@@ -67,6 +67,23 @@ let isSimpleLaunch = false;
 let selectedAppId = null;
 let launchProfileKey = 'workflow_profile_simple';
 
+function isDesktopShell() {
+  return !!(window.SealSkinDesktop || (window.parent && window.parent.SealSkinDesktop));
+}
+
+function isEmbeddedShell() {
+  return !!(window.Capacitor || window.SealSkinDesktop || (window.parent && (window.parent.Capacitor || window.parent.SealSkinDesktop)));
+}
+
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
 async function formatLogoSrc(logoData) {
   if (!logoData) {
     return 'icons/icon128.png';
@@ -85,6 +102,26 @@ async function formatLogoSrc(logoData) {
     }
   }
   return 'icons/icon128.png';
+}
+
+async function resolveWindowIconDataUrl(logoData) {
+  const src = await formatLogoSrc(logoData);
+  if (!src) {
+    return null;
+  }
+  if (src.startsWith('data:image/')) {
+    return src;
+  }
+  try {
+    const response = await fetch(src);
+    if (!response.ok) {
+      throw new Error(`Failed to fetch icon: ${response.status}`);
+    }
+    return await blobToDataUrl(await response.blob());
+  } catch (error) {
+    console.warn('Failed to resolve window icon:', error);
+    return null;
+  }
 }
 
 async function getSessionTabMap() {
@@ -294,6 +331,14 @@ function renderAppCards(apps, defaultAppId = null) {
             <span>${app.name}</span>
         `;
     card.addEventListener('click', () => handleAppSelection(app.id));
+    if (isDesktopShell()) {
+      card.addEventListener('dblclick', async () => {
+        handleAppSelection(app.id);
+        if (!launchBtn.disabled) {
+          await handleLaunch();
+        }
+      });
+    }
     formatLogoSrc(app.logo).then(src => {
         const img = card.querySelector('img');
         if (img) img.src = src;
@@ -471,7 +516,10 @@ function populateHomeDirDropdown() {
 }
 
 async function reopenOrFocusSession(session) {
-  chrome.runtime.sendMessage({ type: 'focusOrCreateTab', payload: { session } });
+  const sessionPayload = isDesktopShell()
+    ? { ...session, resolvedAppLogo: await resolveWindowIconDataUrl(session.app_logo) }
+    : session;
+  chrome.runtime.sendMessage({ type: 'focusOrCreateTab', payload: { session: sessionPayload } });
   window.close();
 }
 
@@ -811,12 +859,18 @@ async function handleLaunch() {
     });
 
     const sessionId = data.session_id;
+    const selectedApp = availableApps.find(app => app.id === selectedAppId);
     chrome.runtime.sendMessage({
       type: 'createTabAndTrack',
-      payload: { sessionId: sessionId, session_url: data.session_url }
+      payload: {
+        sessionId: sessionId,
+        session_url: data.session_url,
+        appName: selectedApp?.name || 'SealSkin Session',
+        appLogo: await resolveWindowIconDataUrl(selectedApp?.logo)
+      }
     });
 
-    if (window.Capacitor || (window.parent && window.parent.Capacitor)) {
+    if (isEmbeddedShell()) {
       window.location.reload();
     } else {
       window.close();
@@ -1018,7 +1072,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       populateHomeDirDropdown();
     }
 
-    if (userSettings.persistent_storage && (isSimpleLaunch || window.Capacitor)) {
+    if (userSettings.persistent_storage && (isSimpleLaunch || window.Capacitor || isDesktopShell())) {
         manageFilesBtn.style.display = 'flex';
     }
 
@@ -1050,7 +1104,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const isFileContext = sealskinContext.action === 'file';
 
     if (isFileContext) {
-      if (!window.Capacitor) uploadFilesTabBtn.style.display = 'none';
+      if (!window.Capacitor && !isDesktopShell()) uploadFilesTabBtn.style.display = 'none';
       if (userSettings.persistent_storage) {
         uploadStorageTabBtn.style.display = 'flex';
         const filename = sealskinContext.filename;

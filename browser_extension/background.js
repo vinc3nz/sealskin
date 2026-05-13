@@ -254,10 +254,15 @@ const handleMessage = (request, sender, sendResponse) => {
 
   if (request.type === 'createTabAndTrack') {
     (async () => {
-      const { sessionId, session_url } = request.payload;
+      const { sessionId, session_url, appName, appLogo } = request.payload;
       const { sealskinConfig } = await chrome.storage.local.get('sealskinConfig');
       const fullUrl = `${getSessionUrlBase(sealskinConfig)}${session_url}`;
-      const newTab = await chrome.tabs.create({ url: fullUrl });
+      const newTab = await chrome.tabs.create({
+        url: fullUrl,
+        title: appName,
+        appLogo,
+        sessionId
+      });
       const map = await getSessionTabMap();
       if (newTab && newTab.id) {
           map[sessionId] = newTab.id;
@@ -301,7 +306,10 @@ const handleMessage = (request, sender, sendResponse) => {
       } = await chrome.storage.local.get('sealskinConfig');
       const fullUrl = `${getSessionUrlBase(sealskinConfig)}${session.session_url}`;
       const newTab = await chrome.tabs.create({
-        url: fullUrl
+        url: fullUrl,
+        title: session.app_name,
+        appLogo: session.resolvedAppLogo || session.app_logo,
+        sessionId: session.session_id
       });
       if (newTab && newTab.id) {
           map[session.session_id] = newTab.id;

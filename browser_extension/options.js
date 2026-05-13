@@ -1805,6 +1805,7 @@ async function openTab(tabName) {
 document.addEventListener('DOMContentLoaded', async () => {
   const translator = getTranslator(navigator.language);
   t = translator.t;
+  const isDesktopShell = !!(window.SealSkinDesktop || (window.parent && window.parent.SealSkinDesktop));
   APP_TEMPLATE_SETTINGS = [...getAppTemplateSettings(t), ...getDockerTemplateSettings(t)];
   applyTranslations(document, t);
   const howToList = document.getElementById('how-to-list');
@@ -1877,6 +1878,24 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (card) {
             card.style.display = 'none';
         }
+    }
+  }
+
+  if (isDesktopShell) {
+    const header = document.querySelector('.sidebar-header');
+    if (header) {
+      header.style.display = 'flex';
+      header.style.alignItems = 'center';
+
+      const backBtn = document.createElement('button');
+      backBtn.className = 'mobile-back-btn';
+      backBtn.innerHTML = '<i class="fas fa-arrow-left"></i>';
+      backBtn.title = 'Back';
+      backBtn.onclick = (e) => {
+        e.preventDefault();
+        window.location.href = 'popup.html';
+      };
+      header.insertBefore(backBtn, header.firstChild);
     }
   }
 
