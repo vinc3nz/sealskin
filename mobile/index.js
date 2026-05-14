@@ -5,16 +5,21 @@ import { App } from '@capacitor/app';
 
 console.log("Mobile shell loaded");
 
+function isLauncherLocation(href = '') {
+    return /\/popup(?:-(?:phone|tablet))?\.html(?:[?#]|$)/.test(href);
+}
+
 App.addListener('backButton', () => {
     const iframe = document.getElementById('app-frame');
     
-    if (iframe && iframe.contentWindow && iframe.contentWindow.location) {
-        const href = iframe.contentWindow.location.href;
+    if (iframe) {
+        const href = iframe.dataset.currentUrl || iframe.src;
         
-        if (href.includes('popup.html')) {
+        if (isLauncherLocation(href)) {
             App.exitApp();
         } else {
-            iframe.contentWindow.location.href = 'popup.html';
+            iframe.src = 'popup.html';
+            iframe.dataset.currentUrl = 'popup.html';
         }
     } else {
         App.exitApp();

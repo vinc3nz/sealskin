@@ -8,7 +8,7 @@ The SealSkin Mobile Client is a hybrid application built using **Capacitor**. It
 
 ## Operational Overview
 
-The application runs the existing browser extension codebase within a native WebView. It injects a compatibility layer to mock specific browser APIs (the `chrome.*` namespace) and utilizes Capacitor plugins to bridge native functionality such as file system access and deep linking.
+The application runs the existing browser extension codebase within a native WebView. It injects a compatibility layer to mock specific browser APIs (the `chrome.*` namespace) and uses the platform WebView itself to host both the launcher and active remote sessions.
 
 ### Functional Differences from Browser Extension
 
@@ -16,7 +16,7 @@ Because the mobile client operates as a sandboxed application rather than an ext
 
 1.  **No Context Menu Integration:** The client cannot modify the context menus of other mobile browsers (e.g., Chrome for Android). Users cannot "right-click" a link in an external browser to open it in a secure session.
 2.  **No Automatic Download Interception:** The client cannot capture or redirect downloads initiated in external mobile apps or browsers.
-3.  **Session Handling:** When a secure session is launched, the client opens the session URL in the system's default browser (or a Custom Tab) rather than a new tab within the client itself, ensuring the remote session renders with full browser performance capabilities.
+3.  **Session Handling:** When a secure session is launched, the client opens the session inside the app's embedded WebView rather than handing off to the system default browser. This keeps browser chrome hidden and uses the platform browser engine directly: Android System WebView / Chrome on Android and WKWebView / Safari on iOS.
 
 ## Build Instructions
 

@@ -1,10 +1,74 @@
 if (window.Capacitor || /Apple/.test(navigator.userAgent)) {
   if (!window.Capacitor) window.Capacitor = {};
   window.chrome = window.chrome || {};
+  document.documentElement.classList.add('capacitor-shell');
+  document.addEventListener('DOMContentLoaded', () => {
+    if (document.body) {
+      document.body.classList.add('capacitor-shell');
+    }
+  });
 
   const getTabUrl = (id) => localStorage.getItem(`sealskin_tab_${id}`);
   const setTabUrl = (id, url) => localStorage.setItem(`sealskin_tab_${id}`, url);
   const removeTabUrl = (id) => localStorage.removeItem(`sealskin_tab_${id}`);
+  const getLauncherEntry = () => 'popup.html';
+  const getAppFrame = () => document.getElementById('app-frame') || (window.parent ? window.parent.document.getElementById('app-frame') : null);
+  const isTabletLikeScreen = () => {
+    const width = window.innerWidth || 0;
+    const height = window.innerHeight || 0;
+    const smallestSide = Math.min(width, height);
+    return smallestSide >= 700 || width >= 1024;
+  };
+  const isExternalUrl = (url) => /^[a-z]+:\/\//i.test(url) && !url.startsWith('file://') && !url.startsWith('capacitor://') && !url.startsWith('http://localhost');
+  const normalizeEmbeddedUrl = (url) => {
+    if (!/^https?:\/\//i.test(url)) {
+      return url;
+    }
+
+    try {
+      const parsedUrl = new URL(url);
+      if (parsedUrl.searchParams.get('embedded') !== 'true') {
+        parsedUrl.searchParams.set('embedded', 'true');
+      }
+      return parsedUrl.toString();
+    } catch (_error) {
+      return url;
+    }
+  };
+  const getPersistentSessionUrl = (url) => {
+    if (!/^https?:\/\//i.test(url)) {
+      return url;
+    }
+
+    try {
+      const parsedUrl = new URL(url);
+      parsedUrl.searchParams.delete('access_token');
+      if (parsedUrl.searchParams.get('embedded') !== 'true') {
+        parsedUrl.searchParams.set('embedded', 'true');
+      }
+      return parsedUrl.toString();
+    } catch (_error) {
+      return url;
+    }
+  };
+  const loadUrlInAppFrame = (url) => {
+    const appFrame = getAppFrame();
+    if (!appFrame) {
+      return false;
+    }
+
+    appFrame.src = url;
+    appFrame.dataset.currentUrl = url;
+    return true;
+  };
+
+  window.SealSkinMobile = {
+    launcherEntry: getLauncherEntry,
+    launcherPages: ['popup.html', 'popup-phone.html', 'popup-tablet.html'],
+    getLauncherPage: () => isTabletLikeScreen() ? 'popup-tablet.html' : 'popup-phone.html',
+    isTabletLikeScreen,
+    opensSessionsInApp: true
+  };
 
   const mockListener = {
     addListener: () => {},
@@ -60,7 +124,7 @@ if (window.Capacitor || /Apple/.test(navigator.userAgent)) {
     },
 
     openOptionsPage: () => {
-      const appFrame = document.getElementById('app-frame') || (window.parent ? window.parent.document.getElementById('app-frame') : null);
+      const appFrame = getAppFrame();
       if (appFrame) appFrame.src = 'options.html';
     },
     reload: () => { window.location.reload(); },
@@ -82,8 +146,8 @@ if (window.Capacitor || /Apple/.test(navigator.userAgent)) {
 
   const actionMock = {
     openPopup: () => {
-        const appFrame = document.getElementById('app-frame') || (window.parent ? window.parent.document.getElementById('app-frame') : null);
-        if (appFrame) appFrame.src = 'popup.html';
+        const appFrame = getAppFrame();
+        if (appFrame) appFrame.src = getLauncherEntry();
     },
     setBadgeText: () => {},
     setTitle: () => {},
@@ -183,39 +247,57 @@ if (window.Capacitor || /Apple/.test(navigator.userAgent)) {
     query: mockAsync([{id: 1, url: window.location.href}]),
     create: async (props) => {
       const url = props.url || '';
-      const isExternal = url.match(/^[a-z]+:\/\//i) && !url.startsWith('file://') && !url.startsWith('capacitor://') && !url.startsWith('http://localhost');
+      const isExternal = isExternalUrl(url);
 
       if (!isExternal) {
-          const appFrame = document.getElementById('app-frame') || (window.parent ? window.parent.document.getElementById('app-frame') : null);
+          const appFrame = getAppFrame();
           if (appFrame) {
               appFrame.src = url;
               return {id: 2};
           }
       }
 
-      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser) {
-          await window.Capacitor.Plugins.Browser.open({ url: url });
-      } else {
-          window.open(url, '_system');
+      const embeddedUrl = normalizeEmbeddedUrl(url);
+      const persistentUrl = getPersistentSessionUrl(embeddedUrl);
+      const tabId = Date.now();
+      setTabUrl(tabId, persistentUrl);
+
+      if (loadUrlInAppFrame(embeddedUrl)) {
+          return {id: tabId, windowId: 1, url: embeddedUrl};
       }
 
-      const tabId = Date.now();
-      setTabUrl(tabId, url);
+      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser) {
+          await window.Capacitor.Plugins.Browser.open({ url: embeddedUrl });
+      } else {
+          window.open(embeddedUrl, '_system');
+      }
 
       return {id: tabId};
     },
     update: async (id, props) => {
       if(props.url) {
+          const embeddedUrl = normalizeEmbeddedUrl(props.url);
+          const persistentUrl = getPersistentSessionUrl(embeddedUrl);
+          setTabUrl(id, persistentUrl);
+
+          if (loadUrlInAppFrame(embeddedUrl)) {
+              return {id: id, windowId: 1, url: embeddedUrl};
+          }
+
           if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser) {
-              await window.Capacitor.Plugins.Browser.open({ url: props.url });
+              await window.Capacitor.Plugins.Browser.open({ url: embeddedUrl });
           } else {
-              window.open(props.url, '_system');
+              window.open(embeddedUrl, '_system');
           }
           return {};
       }
 
       const url = getTabUrl(id);
       if (url) {
+          if (loadUrlInAppFrame(url)) {
+              return {id: id, windowId: 1, url: url};
+          }
+
           if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser) {
               await window.Capacitor.Plugins.Browser.open({ url: url });
           } else {
@@ -227,7 +309,12 @@ if (window.Capacitor || /Apple/.test(navigator.userAgent)) {
       throw new Error("Tab URL not found in mobile storage");
     },
     remove: (id, cb) => {
+      const url = getTabUrl(id);
       removeTabUrl(id);
+      const appFrame = getAppFrame();
+      if (appFrame && url && appFrame.src === url) {
+          appFrame.src = getLauncherEntry();
+      }
       if (cb) cb();
       return Promise.resolve();
     },

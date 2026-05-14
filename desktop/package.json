@@ -2,6 +2,7 @@
   "name": "sealskin-desktop",
   "version": "0.1.0",
   "description": "SealSkin desktop launcher for Windows",
+  "authors": ["Selkies"],
   "private": true,
   "main": "app/main.js",
   "scripts": {

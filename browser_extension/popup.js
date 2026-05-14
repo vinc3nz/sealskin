@@ -75,6 +75,13 @@ function isEmbeddedShell() {
   return !!(window.Capacitor || window.SealSkinDesktop || (window.parent && (window.parent.Capacitor || window.parent.SealSkinDesktop)));
 }
 
+function opensSessionsInCurrentShell() {
+  return !!(
+    (window.SealSkinMobile && window.SealSkinMobile.opensSessionsInApp) ||
+    (window.parent && window.parent.SealSkinMobile && window.parent.SealSkinMobile.opensSessionsInApp)
+  );
+}
+
 function blobToDataUrl(blob) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -520,6 +527,9 @@ async function reopenOrFocusSession(session) {
     ? { ...session, resolvedAppLogo: await resolveWindowIconDataUrl(session.app_logo) }
     : session;
   chrome.runtime.sendMessage({ type: 'focusOrCreateTab', payload: { session: sessionPayload } });
+  if (opensSessionsInCurrentShell()) {
+    return;
+  }
   window.close();
 }
 
@@ -870,6 +880,10 @@ async function handleLaunch() {
       }
     });
 
+    if (opensSessionsInCurrentShell()) {
+      return;
+    }
+
     if (isEmbeddedShell()) {
       window.location.reload();
     } else {
@@ -891,7 +905,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   const translator = getTranslator(navigator.language);
   t = translator.t;
 
-  if (window.Capacitor) {
+  const isAdaptiveMobileLauncher = document.body.classList.contains('mobile-phone-launcher') || document.body.classList.contains('mobile-tablet-launcher');
+
+  if (window.Capacitor && !isAdaptiveMobileLauncher) {
     const container = document.querySelector('.popup-container');
     const tabs = document.querySelector('.popup-tabs');
     if (container && tabs) {
@@ -912,9 +928,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             </button>
         `;
         container.insertBefore(header, tabs);
-        document.getElementById('mobile-refresh-btn').addEventListener('click', () => {
-            window.location.reload();
-        });
     }
 
     const footer = document.querySelector('.popup-footer');
@@ -930,6 +943,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             footer.insertBefore(optionsContainer, btnGroup);
         }
     }
+  }
+
+  const mobileRefreshBtn = document.getElementById('mobile-refresh-btn');
+  if (mobileRefreshBtn) {
+    mobileRefreshBtn.addEventListener('click', () => {
+      window.location.reload();
+    });
   }
 
   applyTranslations(document.body, t);
